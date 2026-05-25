@@ -37,7 +37,7 @@ def get_ticket_types(db: Session = Depends(get_db)):
     return [
         {"id": 1, "nama_jenis": "Pengajuan Surat"},
         {"id": 2, "nama_jenis": "Pengajuan Bimbingan"},
-        {"id": 3, "nama_jenis": "Pengajuan Akademik"},
+        {"id": 3, "nama_jenis": "Pengajuan Surat PKL"},
     ]
 
 # ENDPOINT: AMBIL DAFTAR DOSEN
