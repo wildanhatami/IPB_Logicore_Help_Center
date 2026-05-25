@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Calendar, FileText } from 'lucide-react';
 import Badge from '../components/Badge';
 import ModalUpdateStatus from '../components/ModalUpdateStatus';
@@ -15,7 +16,21 @@ const iconColors = {
 };
 
 export default function PengajuanDosen() {
-  const [activeTab, setActiveTab] = useState('Semua');
+  const location = useLocation();
+  // Ambil tab dari query string jika ada
+  function getTabFromQuery() {
+    const params = new URLSearchParams(location.search);
+    const tab = params.get('tab');
+    if (tab && ['Semua', 'Menunggu', 'Ditolak', 'Selesai'].includes(tab)) return tab;
+    return 'Semua';
+  }
+  const [activeTab, setActiveTab] = useState(getTabFromQuery());
+
+  // Sync tab jika query berubah
+  useEffect(() => {
+    setActiveTab(getTabFromQuery());
+    // eslint-disable-next-line
+  }, [location.search]);
   const [tickets, setTickets] = useState([]);
   const [stats, setStats] = useState({
     total_tickets: 0,
