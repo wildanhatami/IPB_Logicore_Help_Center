@@ -1,6 +1,5 @@
 from sqlalchemy import Column, Integer, String, ForeignKey
 from app.core.database import Base
-from sqlalchemy.orm import relationship
 
 class User(Base):
     __tablename__ = "users"
@@ -22,8 +21,6 @@ class Mahasiswa(User):
     id_user = Column(Integer, ForeignKey("users.id_user"), primary_key=True)
     nim = Column(String, unique=True, nullable=False)
     programStudi = Column(String, nullable=False)
-    
-    daftar_pengajuan = relationship("Pengajuan", back_populates="pembuat")
 
     __mapper_args__ = {
         "polymorphic_identity": "MAHASISWA",
@@ -35,8 +32,6 @@ class Dosen(User):
     id_user = Column(Integer, ForeignKey("users.id_user"), primary_key=True)
     nidn = Column(String, unique=True, nullable=False)
     jabatan = Column(String, nullable=False)
-    
-    tugas_validasi = relationship("Pengajuan", back_populates="validator")
 
     __mapper_args__ = {
         "polymorphic_identity": "DOSEN",
