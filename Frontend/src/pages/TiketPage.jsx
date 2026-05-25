@@ -15,7 +15,7 @@ export default function TiketPage() {
   const topikMap = {
     '1': 'Pengajuan Surat',
     '2': 'Pengajuan Bimbingan',
-    '3': 'Pengajuan Akademik',
+    '3': 'Pengajuan Surat PKL',
   };
 
   const statusMap = {
