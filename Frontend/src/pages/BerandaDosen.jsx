@@ -2,26 +2,32 @@ import { FileText, Clock, XCircle, FileCheck } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useState, useEffect } from 'react';
 import { ticketService } from '../services/ticketService';
+import { useNavigate } from 'react-router-dom';
 
-const StatCard = ({ icon: Icon, iconBg, iconColor, label, count, change, changeColor }) => (
-  <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 flex flex-col gap-3">
-    <div className="flex items-start gap-4">
-      <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${iconBg}`}>
-        <Icon size={24} className={iconColor} />
+function StatCard({ icon: Icon, iconBg, iconColor, label, count, changeColor, onClick }) {
+  return (
+    <button
+      className={`bg-white rounded-2xl border border-gray-100 shadow-sm p-6 flex flex-col gap-3 text-left transition hover:shadow-md active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-blue-400`}
+      style={{ cursor: onClick ? 'pointer' : 'default' }}
+      onClick={onClick}
+      type="button"
+    >
+      <div className="flex items-start gap-4">
+        <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${iconBg}`}>
+          <Icon size={24} className={iconColor} />
+        </div>
+        <div>
+          <p className="text-sm text-gray-500 font-medium">{label}</p>
+          <p className="text-4xl font-bold text-gray-900 mt-0.5">{count}</p>
+        </div>
       </div>
-      <div>
-        <p className="text-sm text-gray-500 font-medium">{label}</p>
-        <p className="text-4xl font-bold text-gray-900 mt-0.5">{count}</p>
-      </div>
-    </div>
-    <div className={`flex items-center gap-1 text-sm font-medium ${changeColor}`}>
-      <span>{count > 0 ? '↑ Aktif' : '-'}</span>
-    </div>
-  </div>
-);
+    </button>
+  );
+}
 
 export default function BerandaDosen() {
   const { user } = useAuth();
+  const navigate = useNavigate();
 
   const [stats, setStats] = useState({
     total_tickets: 0,
@@ -43,26 +49,31 @@ export default function BerandaDosen() {
     fetchStats();
   }, []);
 
+  // Mapping label ke tab di PengajuanDosen
   const statItems = [
     {
       icon: FileText, iconBg: 'bg-blue-50', iconColor: 'text-blue-600',
       label: 'Total Masuk', count: stats.total_tickets,
       changeColor: 'text-blue-600',
+      tab: 'Semua',
     },
     {
       icon: Clock, iconBg: 'bg-yellow-50', iconColor: 'text-yellow-600',
       label: 'Menunggu', count: stats.pending_tickets,
       changeColor: 'text-yellow-600',
+      tab: 'Menunggu',
     },
     {
       icon: FileCheck, iconBg: 'bg-green-50', iconColor: 'text-green-600',
       label: 'Selesai', count: stats.completed_tickets,
       changeColor: 'text-green-600',
+      tab: 'Selesai',
     },
     {
       icon: XCircle, iconBg: 'bg-red-50', iconColor: 'text-red-500',
       label: 'Ditolak', count: stats.rejected_tickets,
       changeColor: 'text-red-500',
+      tab: 'Ditolak',
     },
   ];
 
@@ -110,12 +121,20 @@ export default function BerandaDosen() {
         {/* Stats grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 mb-4 sm:mb-5">
           {statItems.slice(0, 3).map((s) => (
-            <StatCard key={s.label} {...s} />
+            <StatCard
+              key={s.label}
+              {...s}
+              onClick={() => navigate(`/dosen/pengajuan?tab=${encodeURIComponent(s.tab)}`)}
+            />
           ))}
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5 max-w-2xl">
           {statItems.slice(3).map((s) => (
-            <StatCard key={s.label} {...s} />
+            <StatCard
+              key={s.label}
+              {...s}
+              onClick={() => navigate(`/dosen/pengajuan?tab=${encodeURIComponent(s.tab)}`)}
+            />
           ))}
         </div>
       </div>
