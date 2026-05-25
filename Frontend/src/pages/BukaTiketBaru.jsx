@@ -99,24 +99,6 @@ export default function BukaTiketBaru() {
     setFiles((prev) => prev.filter((_, i) => i !== index));
   };
 
-  // const handleSubmit = () => {
-  //   if (!form.topik || !form.dosen || !form.subject || !form.deskripsi) {
-  //     alert('Lengkapi semua field terlebih dahulu.');
-  //     return;
-  //   }
-  //   if (form.topik === 'Pengajuan Bimbingan' && !form.tanggal) {
-  //     alert('Lengkapi tanggal bimbingan terlebih dahulu.');
-  //     return;
-  //   }
-  //   if (isSuratTopic && files.length === 0) {
-  //     alert('Silahkan upload minimal satu file untuk pengajuan surat.');
-  //     return;
-  //   }
-  //   setSuccess(true);
-  //   setTimeout(() => {
-  //     navigate('/tiket');
-  //   }, 1500);
-  // };
 
   const handleSubmit = async () => {
     if (!form.id_jenis_pengajuan || !form.id_dosen || !form.subject || !form.deskripsi) {

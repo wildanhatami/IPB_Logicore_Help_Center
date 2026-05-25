@@ -12,7 +12,6 @@ SQLALCHEMY_DATABASE_URL = os.getenv("DATABASE_URL")
 
 # Membuat engine koneksi
 # Jika menggunakan database lokal, tidak perlu parameter tambahan. 
-# Untuk Supabase, konfigurasi standar ini sudah cukup, namun menambahkan pool_pre_ping membantu.
 engine = create_engine(
     SQLALCHEMY_DATABASE_URL,
     pool_pre_ping=True, # Mengecek apakah koneksi masih hidup sebelum digunakan
