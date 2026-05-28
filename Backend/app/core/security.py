@@ -1,13 +1,11 @@
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 from jose import JWTError, jwt
-from passlib.context import CryptContext
+import bcrypt
 from app.core.config import settings
 from fastapi.security import OAuth2PasswordBearer
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="api/v1/auth/login")
-
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto", bcrypt__handle__=None)
 
 class SecurityHandler:
 
@@ -17,15 +15,19 @@ class SecurityHandler:
 
     @staticmethod
     def get_password_hash(password: str) -> str:
-        # Truncate password to 72 bytes (bcrypt limitation)
-        password_truncated = password[:72]
-        return pwd_context.hash(password_truncated)
+        # Truncate password to 72 bytes (bcrypt limitation) and encode
+        password_truncated = password[:72].encode('utf-8')
+        # Generate salt and hash
+        salt = bcrypt.gensalt()
+        hashed = bcrypt.hashpw(password_truncated, salt)
+        return hashed.decode('utf-8')
     
     @staticmethod
     def verify_password(plain_password: str, hashed_password: str) -> bool:
-        # Truncate password to 72 bytes (bcrypt limitation)
-        plain_password_truncated = plain_password[:72]
-        return pwd_context.verify(plain_password_truncated, hashed_password)
+        # Truncate and encode plain password
+        plain_password_truncated = plain_password[:72].encode('utf-8')
+        # Check against encoded hashed password
+        return bcrypt.checkpw(plain_password_truncated, hashed_password.encode('utf-8'))
     
     @staticmethod
     def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -> str:
