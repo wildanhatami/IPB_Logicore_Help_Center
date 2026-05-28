@@ -8,11 +8,13 @@ origins = [
     "http://localhost",
     "http://localhost:5173", # Default port untuk Vite/React
     "http://127.0.0.1:5173",
+    "https://ipb-logicore-help-center.vercel.app",
 ]
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
+    allow_origin_regex=r"https://.*\.vercel\.app",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
