@@ -22,7 +22,6 @@ def upgrade() -> None:
     # Drop legacy tables that are no longer represented by active SQLAlchemy models.
     # Ordered from child to parent to avoid foreign key dependency issues.
     op.execute("DROP TABLE IF EXISTS komentar CASCADE")
-    op.execute("DROP TABLE IF EXISTS notifikasi CASCADE")
     op.execute("DROP TABLE IF EXISTS pengajuan CASCADE")
     op.execute("DROP TABLE IF EXISTS jenis_pengajuan CASCADE")
 
@@ -30,6 +29,6 @@ def upgrade() -> None:
 def downgrade() -> None:
     """Downgrade schema."""
     raise NotImplementedError(
-        "Irreversible migration: legacy tables komentar, notifikasi, pengajuan, "
-        "and jenis_pengajuan were dropped."
+        "Irreversible migration: legacy tables komentar, pengajuan, and "
+        "jenis_pengajuan were dropped."
     )
