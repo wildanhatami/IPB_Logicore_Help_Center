@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from typing import List
 
@@ -14,6 +14,7 @@ from app.schemas.ticket import (
 
 from app.repositories.ticket import TicketRepository
 from app.models.user import User, Dosen
+from app.services.notification_service import NotificationService
 
 from app.api.v1.deps import get_current_user
 
@@ -55,6 +56,7 @@ def get_lecturers(db: Session = Depends(get_db)):
 # ENDPOINT: BUAT TIKET BARU 
 @router.post("/", response_model=TicketResponse, status_code=status.HTTP_201_CREATED)
 def create_new_ticket(
+    background_tasks: BackgroundTasks,
     ticket_in: TicketCreate,
     db: Session = Depends(get_db),
     current_user: any = Depends(get_current_user)
@@ -70,11 +72,18 @@ def create_new_ticket(
     if not is_bimbingan_topic:
         ticket_in.tanggal_bimbingan = None
 
-    return TicketRepository.create_ticket(
+    created_ticket = TicketRepository.create_ticket(
         db=db,
         ticket_data=ticket_in,
         mahasiswa_id=current_user.id_user
     )
+    background_tasks.add_task(
+        NotificationService.send_ticket_created_notification_task,
+        created_ticket.id,
+        current_user.id_user,
+        created_ticket.dosen_id,
+    )
+    return created_ticket
 
 # ENDPOINT: AMBIL STATISTIK DASHBOARD
 @router.get("/stats", response_model=DashboardStats)
@@ -120,6 +129,7 @@ def get_ticket_detail(
 def update_status(
     ticket_id: int,
     update_data: TicketUpdateStatus,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
     current_user: any = Depends(get_current_user)
 ):
@@ -144,4 +154,11 @@ def update_status(
             detail="Tiket tidak ditemukan"
         )
     
+    background_tasks.add_task(
+        NotificationService.send_ticket_updated_notification_task,
+        updated_ticket.id,
+        updated_ticket.mahasiswa_id,
+        current_user.id_user,
+    )
+
     return updated_ticket
