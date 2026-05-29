@@ -8,7 +8,7 @@ from alembic import context
 from dotenv import load_dotenv
 
 from app.core.database import Base
-from app.models import user, ticket
+from app.models import notifikasi, ticket, user
 
 config = context.config
 
