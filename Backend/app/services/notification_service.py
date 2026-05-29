@@ -53,6 +53,65 @@ class NotificationService:
         return f"{visible}***@{domain}"
 
     @staticmethod
+    def _resolve_smtp_targets(host: str, port: int) -> list[tuple[int, str, int]]:
+        try:
+            results = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+        except OSError:
+            logger.exception("Failed to resolve SMTP host %s:%s", host, port)
+            raise
+
+        targets: list[tuple[int, str, int]] = []
+        seen: set[tuple[int, str, int]] = set()
+        for family, _, _, _, sockaddr in results:
+            connect_host = sockaddr[0]
+            connect_port = sockaddr[1]
+            item = (family, connect_host, connect_port)
+            if item not in seen:
+                seen.add(item)
+                targets.append(item)
+
+        # Railway kadang bisa resolve IPv6, tapi tidak punya rute keluar IPv6 ke SMTP.
+        targets.sort(key=lambda item: 0 if item[0] == socket.AF_INET else 1)
+        return targets
+
+    @staticmethod
+    def _connect_smtp(server: smtplib.SMTP, host: str, port: int) -> None:
+        last_error: OSError | None = None
+        targets = NotificationService._resolve_smtp_targets(host, port)
+
+        for family, connect_host, connect_port in targets:
+            family_name = "IPv4" if family == socket.AF_INET else "IPv6"
+            try:
+                server._host = host
+                server.connect(connect_host, connect_port)
+                server._host = host
+                logger.info(
+                    "SMTP connected using %s target %s:%s for host %s",
+                    family_name,
+                    connect_host,
+                    connect_port,
+                    host,
+                )
+                return
+            except OSError as exc:
+                last_error = exc
+                logger.warning(
+                    "SMTP connection attempt failed via %s target %s:%s for host %s: %s",
+                    family_name,
+                    connect_host,
+                    connect_port,
+                    host,
+                    str(exc),
+                )
+
+        if last_error is not None:
+            raise last_error
+
+        server._host = host
+        server.connect(host, port)
+        server._host = host
+
+    @staticmethod
     def _send_email(recipient: str, subject: str, body: str) -> str:
         if not settings.NOTIFICATION_EMAIL_ENABLED:
             logger.warning("Email notification disabled by NOTIFICATION_EMAIL_ENABLED=false")
@@ -88,19 +147,21 @@ class NotificationService:
                 settings.SMTP_USE_SSL,
             )
             if settings.SMTP_USE_SSL:
-                with smtplib.SMTP_SSL(
-                    settings.SMTP_HOST,
-                    settings.SMTP_PORT,
-                    timeout=20,
-                ) as server:
+                with smtplib.SMTP_SSL(timeout=20) as server:
+                    NotificationService._connect_smtp(
+                        server,
+                        settings.SMTP_HOST,
+                        settings.SMTP_PORT,
+                    )
                     server.login(settings.SMTP_USER, settings.SMTP_PASSWORD)
                     server.send_message(message)
             else:
-                with smtplib.SMTP(
-                    settings.SMTP_HOST,
-                    settings.SMTP_PORT,
-                    timeout=20,
-                ) as server:
+                with smtplib.SMTP(timeout=20) as server:
+                    NotificationService._connect_smtp(
+                        server,
+                        settings.SMTP_HOST,
+                        settings.SMTP_PORT,
+                    )
                     server.ehlo()
                     if settings.SMTP_USE_TLS:
                         server.starttls()
