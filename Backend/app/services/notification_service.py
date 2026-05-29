@@ -57,11 +57,19 @@ class NotificationService:
 
         try:
             if settings.SMTP_USE_SSL:
-                with smtplib.SMTP_SSL(settings.SMTP_HOST, settings.SMTP_PORT) as server:
+                with smtplib.SMTP_SSL(
+                    settings.SMTP_HOST,
+                    settings.SMTP_PORT,
+                    timeout=20,
+                ) as server:
                     server.login(settings.SMTP_USER, settings.SMTP_PASSWORD)
                     server.send_message(message)
             else:
-                with smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT) as server:
+                with smtplib.SMTP(
+                    settings.SMTP_HOST,
+                    settings.SMTP_PORT,
+                    timeout=20,
+                ) as server:
                     server.ehlo()
                     if settings.SMTP_USE_TLS:
                         server.starttls()
@@ -91,12 +99,23 @@ class NotificationService:
             pesan=pesan,
             email_tujuan=email_tujuan,
         )
-        delivery_status = self._send_email(email_tujuan, judul, pesan)
-        NotifikasiRepository.update_delivery_status(
-            self.db,
-            notification_id=notification.id_notifikasi,
-            status_kirim=delivery_status,
-        )
+        try:
+            delivery_status = self._send_email(email_tujuan, judul, pesan)
+            NotifikasiRepository.update_delivery_status(
+                self.db,
+                notification_id=notification.id_notifikasi,
+                status_kirim=delivery_status,
+            )
+        except Exception:
+            logger.exception(
+                "Unexpected notification delivery error for notification %s",
+                notification.id_notifikasi,
+            )
+            NotifikasiRepository.update_delivery_status(
+                self.db,
+                notification_id=notification.id_notifikasi,
+                status_kirim="FAILED",
+            )
 
     def notify_lecturer_new_ticket(
         self,
