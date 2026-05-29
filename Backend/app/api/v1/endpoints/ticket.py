@@ -61,6 +61,7 @@ def create_new_ticket(
     db: Session = Depends(get_db),
     current_user: any = Depends(get_current_user)
 ):
+    current_user_id = current_user.id_user
     is_bimbingan_topic = ticket_in.id_jenis_pengajuan == 2
 
     if is_bimbingan_topic and not ticket_in.tanggal_bimbingan:
@@ -75,12 +76,12 @@ def create_new_ticket(
     created_ticket = TicketRepository.create_ticket(
         db=db,
         ticket_data=ticket_in,
-        mahasiswa_id=current_user.id_user
+        mahasiswa_id=current_user_id
     )
     background_tasks.add_task(
         NotificationService.send_ticket_created_notification_task,
         created_ticket.id,
-        current_user.id_user,
+        current_user_id,
         created_ticket.dosen_id,
     )
     return created_ticket
@@ -133,6 +134,7 @@ def update_status(
     db: Session = Depends(get_db),
     current_user: any = Depends(get_current_user)
 ):
+    current_user_id = current_user.id_user
     role = (current_user.role or "").upper()
 
     if role != "DOSEN":
@@ -144,7 +146,7 @@ def update_status(
     updated_ticket = TicketRepository.update_ticket_status(
         db=db,
         ticket_id=ticket_id,
-        dosen_id=current_user.id_user,
+        dosen_id=current_user_id,
         update_data=update_data
     )
 
@@ -158,7 +160,7 @@ def update_status(
         NotificationService.send_ticket_updated_notification_task,
         updated_ticket.id,
         updated_ticket.mahasiswa_id,
-        current_user.id_user,
+        current_user_id,
     )
 
     return updated_ticket
