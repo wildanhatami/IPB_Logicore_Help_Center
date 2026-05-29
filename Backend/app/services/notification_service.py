@@ -1,4 +1,5 @@
 import logging
+import socket
 import smtplib
 from email.message import EmailMessage
 
@@ -42,11 +43,31 @@ class NotificationService:
         )
 
     @staticmethod
+    def _safe_email(value: str | None) -> str:
+        if not value:
+            return "-"
+        local, _, domain = value.partition("@")
+        if not domain:
+            return "***"
+        visible = local[:2] if len(local) > 2 else local[:1]
+        return f"{visible}***@{domain}"
+
+    @staticmethod
     def _send_email(recipient: str, subject: str, body: str) -> str:
         if not settings.NOTIFICATION_EMAIL_ENABLED:
+            logger.warning("Email notification disabled by NOTIFICATION_EMAIL_ENABLED=false")
             return "DISABLED"
 
         if not NotificationService._is_email_configured():
+            logger.error(
+                "Email notification configuration incomplete. host=%s port=%s user=%s mail_from=%s tls=%s ssl=%s",
+                settings.SMTP_HOST,
+                settings.SMTP_PORT,
+                NotificationService._safe_email(settings.SMTP_USER),
+                NotificationService._safe_email(settings.MAIL_FROM),
+                settings.SMTP_USE_TLS,
+                settings.SMTP_USE_SSL,
+            )
             return "FAILED"
 
         message = EmailMessage()
@@ -56,6 +77,16 @@ class NotificationService:
         message.set_content(body)
 
         try:
+            logger.info(
+                "Sending email via SMTP. host=%s port=%s user=%s mail_from=%s recipient=%s tls=%s ssl=%s",
+                settings.SMTP_HOST,
+                settings.SMTP_PORT,
+                NotificationService._safe_email(settings.SMTP_USER),
+                NotificationService._safe_email(settings.MAIL_FROM),
+                NotificationService._safe_email(recipient),
+                settings.SMTP_USE_TLS,
+                settings.SMTP_USE_SSL,
+            )
             if settings.SMTP_USE_SSL:
                 with smtplib.SMTP_SSL(
                     settings.SMTP_HOST,
@@ -77,7 +108,65 @@ class NotificationService:
                     server.login(settings.SMTP_USER, settings.SMTP_PASSWORD)
                     server.send_message(message)
             return "SENT"
+        except smtplib.SMTPAuthenticationError as exc:
+            logger.exception(
+                "SMTP authentication failed. code=%s error=%s user=%s mail_from=%s recipient=%s",
+                getattr(exc, "smtp_code", None),
+                getattr(exc, "smtp_error", b"").decode(errors="ignore")
+                if getattr(exc, "smtp_error", None)
+                else str(exc),
+                NotificationService._safe_email(settings.SMTP_USER),
+                NotificationService._safe_email(settings.MAIL_FROM),
+                NotificationService._safe_email(recipient),
+            )
+            return "FAILED"
+        except smtplib.SMTPConnectError as exc:
+            logger.exception(
+                "SMTP connect failed. code=%s error=%s host=%s port=%s",
+                getattr(exc, "smtp_code", None),
+                getattr(exc, "smtp_error", b"").decode(errors="ignore")
+                if getattr(exc, "smtp_error", None)
+                else str(exc),
+                settings.SMTP_HOST,
+                settings.SMTP_PORT,
+            )
+            return "FAILED"
+        except (smtplib.SMTPServerDisconnected, smtplib.SMTPException) as exc:
+            logger.exception(
+                "SMTP send failed. type=%s host=%s port=%s recipient=%s message=%s",
+                type(exc).__name__,
+                settings.SMTP_HOST,
+                settings.SMTP_PORT,
+                NotificationService._safe_email(recipient),
+                str(exc),
+            )
+            return "FAILED"
+        except (TimeoutError, socket.timeout) as exc:
+            logger.exception(
+                "SMTP timeout. host=%s port=%s recipient=%s message=%s",
+                settings.SMTP_HOST,
+                settings.SMTP_PORT,
+                NotificationService._safe_email(recipient),
+                str(exc),
+            )
+            return "FAILED"
+        except OSError as exc:
+            logger.exception(
+                "SMTP network error. host=%s port=%s recipient=%s errno=%s message=%s",
+                settings.SMTP_HOST,
+                settings.SMTP_PORT,
+                NotificationService._safe_email(recipient),
+                getattr(exc, "errno", None),
+                str(exc),
+            )
+            return "FAILED"
         except Exception:
+            logger.exception(
+                "Unexpected SMTP error. host=%s port=%s recipient=%s",
+                settings.SMTP_HOST,
+                settings.SMTP_PORT,
+                NotificationService._safe_email(recipient),
+            )
             return "FAILED"
 
     def _create_and_send(
