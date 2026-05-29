@@ -1,0 +1,196 @@
+import smtplib
+from email.message import EmailMessage
+
+from sqlalchemy.orm import Session
+
+from app.core.config import settings
+from app.core.database import SessionLocal
+from app.models.ticket import Ticket
+from app.models.user import User
+from app.repositories.notifikasi import NotifikasiRepository
+
+
+class NotificationService:
+    STATUS_LABELS = {
+        "PENDING": "Menunggu",
+        "RESOLVED": "Selesai",
+        "REJECTED": "Ditolak",
+    }
+
+    def __init__(self, db: Session):
+        self.db = db
+
+    @staticmethod
+    def _ticket_url(ticket_id: int) -> str:
+        base_url = (settings.FRONTEND_URL or "").rstrip("/")
+        return f"{base_url}/tiket/{ticket_id}" if base_url else f"/tiket/{ticket_id}"
+
+    @staticmethod
+    def _is_email_configured() -> bool:
+        return all(
+            [
+                settings.SMTP_HOST,
+                settings.SMTP_PORT,
+                settings.SMTP_USER,
+                settings.SMTP_PASSWORD,
+                settings.MAIL_FROM,
+            ]
+        )
+
+    @staticmethod
+    def _send_email(recipient: str, subject: str, body: str) -> str:
+        if not settings.NOTIFICATION_EMAIL_ENABLED:
+            return "DISABLED"
+
+        if not NotificationService._is_email_configured():
+            return "FAILED"
+
+        message = EmailMessage()
+        message["Subject"] = subject
+        message["From"] = settings.MAIL_FROM
+        message["To"] = recipient
+        message.set_content(body)
+
+        try:
+            if settings.SMTP_USE_SSL:
+                with smtplib.SMTP_SSL(settings.SMTP_HOST, settings.SMTP_PORT) as server:
+                    server.login(settings.SMTP_USER, settings.SMTP_PASSWORD)
+                    server.send_message(message)
+            else:
+                with smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT) as server:
+                    server.ehlo()
+                    if settings.SMTP_USE_TLS:
+                        server.starttls()
+                        server.ehlo()
+                    server.login(settings.SMTP_USER, settings.SMTP_PASSWORD)
+                    server.send_message(message)
+            return "SENT"
+        except Exception:
+            return "FAILED"
+
+    def _create_and_send(
+        self,
+        *,
+        user_id: int,
+        ticket_id: int,
+        jenis: str,
+        judul: str,
+        pesan: str,
+        email_tujuan: str,
+    ) -> None:
+        notification = NotifikasiRepository.create_notification(
+            self.db,
+            user_id=user_id,
+            ticket_id=ticket_id,
+            jenis=jenis,
+            judul=judul,
+            pesan=pesan,
+            email_tujuan=email_tujuan,
+        )
+        delivery_status = self._send_email(email_tujuan, judul, pesan)
+        NotifikasiRepository.update_delivery_status(
+            self.db,
+            notification_id=notification.id_notifikasi,
+            status_kirim=delivery_status,
+        )
+
+    def notify_lecturer_new_ticket(
+        self,
+        *,
+        ticket: Ticket,
+        mahasiswa: User,
+        dosen: User,
+    ) -> None:
+        subject = f"Tiket baru dari {mahasiswa.nama}"
+        body = (
+            f"Halo {dosen.nama},\n\n"
+            f"Mahasiswa {mahasiswa.nama} baru saja mengajukan tiket.\n\n"
+            f"Subjek: {ticket.subjek}\n"
+            f"Status: Menunggu\n"
+            f"Silakan cek detail tiket di: {self._ticket_url(ticket.id)}\n\n"
+            "Pesan ini dikirim otomatis oleh IPB Logicore Help Center."
+        )
+        self._create_and_send(
+            user_id=dosen.id_user,
+            ticket_id=ticket.id,
+            jenis="TICKET_CREATED",
+            judul=subject,
+            pesan=body,
+            email_tujuan=dosen.email,
+        )
+
+    def notify_student_ticket_updated(
+        self,
+        *,
+        ticket: Ticket,
+        mahasiswa: User,
+        dosen: User,
+    ) -> None:
+        status_label = self.STATUS_LABELS.get(ticket.status, ticket.status)
+        subject = f"Tanggapan dosen untuk tiket #{ticket.id}"
+        comment_block = (
+            f"\nKomentar dosen:\n{ticket.komentar_dosen}\n"
+            if ticket.komentar_dosen
+            else ""
+        )
+        body = (
+            f"Halo {mahasiswa.nama},\n\n"
+            f"Dosen {dosen.nama} telah memperbarui tiket Anda.\n\n"
+            f"Subjek: {ticket.subjek}\n"
+            f"Status terbaru: {status_label}\n"
+            f"{comment_block}"
+            f"\nLihat detail tiket di: {self._ticket_url(ticket.id)}\n\n"
+            "Pesan ini dikirim otomatis oleh IPB Logicore Help Center."
+        )
+        self._create_and_send(
+            user_id=mahasiswa.id_user,
+            ticket_id=ticket.id,
+            jenis="TICKET_UPDATED",
+            judul=subject,
+            pesan=body,
+            email_tujuan=mahasiswa.email,
+        )
+
+    @staticmethod
+    def send_ticket_created_notification_task(
+        ticket_id: int, mahasiswa_id: int, dosen_id: int | None
+    ) -> None:
+        if not dosen_id:
+            return
+
+        db = SessionLocal()
+        try:
+            ticket = db.query(Ticket).filter(Ticket.id == ticket_id).first()
+            mahasiswa = db.query(User).filter(User.id_user == mahasiswa_id).first()
+            dosen = db.query(User).filter(User.id_user == dosen_id).first()
+            if not ticket or not mahasiswa or not dosen or not dosen.email:
+                return
+            NotificationService(db).notify_lecturer_new_ticket(
+                ticket=ticket,
+                mahasiswa=mahasiswa,
+                dosen=dosen,
+            )
+        finally:
+            db.close()
+
+    @staticmethod
+    def send_ticket_updated_notification_task(
+        ticket_id: int, mahasiswa_id: int | None, dosen_id: int
+    ) -> None:
+        if not mahasiswa_id:
+            return
+
+        db = SessionLocal()
+        try:
+            ticket = db.query(Ticket).filter(Ticket.id == ticket_id).first()
+            mahasiswa = db.query(User).filter(User.id_user == mahasiswa_id).first()
+            dosen = db.query(User).filter(User.id_user == dosen_id).first()
+            if not ticket or not mahasiswa or not dosen or not mahasiswa.email:
+                return
+            NotificationService(db).notify_student_ticket_updated(
+                ticket=ticket,
+                mahasiswa=mahasiswa,
+                dosen=dosen,
+            )
+        finally:
+            db.close()
