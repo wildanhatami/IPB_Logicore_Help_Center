@@ -1,3 +1,4 @@
+import logging
 import smtplib
 from email.message import EmailMessage
 
@@ -8,6 +9,9 @@ from app.core.database import SessionLocal
 from app.models.ticket import Ticket
 from app.models.user import User
 from app.repositories.notifikasi import NotifikasiRepository
+
+
+logger = logging.getLogger(__name__)
 
 
 class NotificationService:
@@ -160,16 +164,19 @@ class NotificationService:
 
         db = SessionLocal()
         try:
-            ticket = db.query(Ticket).filter(Ticket.id == ticket_id).first()
-            mahasiswa = db.query(User).filter(User.id_user == mahasiswa_id).first()
-            dosen = db.query(User).filter(User.id_user == dosen_id).first()
-            if not ticket or not mahasiswa or not dosen or not dosen.email:
-                return
-            NotificationService(db).notify_lecturer_new_ticket(
-                ticket=ticket,
-                mahasiswa=mahasiswa,
-                dosen=dosen,
-            )
+            try:
+                ticket = db.query(Ticket).filter(Ticket.id == ticket_id).first()
+                mahasiswa = db.query(User).filter(User.id_user == mahasiswa_id).first()
+                dosen = db.query(User).filter(User.id_user == dosen_id).first()
+                if not ticket or not mahasiswa or not dosen or not dosen.email:
+                    return
+                NotificationService(db).notify_lecturer_new_ticket(
+                    ticket=ticket,
+                    mahasiswa=mahasiswa,
+                    dosen=dosen,
+                )
+            except Exception:
+                logger.exception("Failed to send lecturer notification for ticket %s", ticket_id)
         finally:
             db.close()
 
@@ -182,15 +189,18 @@ class NotificationService:
 
         db = SessionLocal()
         try:
-            ticket = db.query(Ticket).filter(Ticket.id == ticket_id).first()
-            mahasiswa = db.query(User).filter(User.id_user == mahasiswa_id).first()
-            dosen = db.query(User).filter(User.id_user == dosen_id).first()
-            if not ticket or not mahasiswa or not dosen or not mahasiswa.email:
-                return
-            NotificationService(db).notify_student_ticket_updated(
-                ticket=ticket,
-                mahasiswa=mahasiswa,
-                dosen=dosen,
-            )
+            try:
+                ticket = db.query(Ticket).filter(Ticket.id == ticket_id).first()
+                mahasiswa = db.query(User).filter(User.id_user == mahasiswa_id).first()
+                dosen = db.query(User).filter(User.id_user == dosen_id).first()
+                if not ticket or not mahasiswa or not dosen or not mahasiswa.email:
+                    return
+                NotificationService(db).notify_student_ticket_updated(
+                    ticket=ticket,
+                    mahasiswa=mahasiswa,
+                    dosen=dosen,
+                )
+            except Exception:
+                logger.exception("Failed to send student notification for ticket %s", ticket_id)
         finally:
             db.close()
