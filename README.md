@@ -1,6 +1,20 @@
 # IPB Logicore Help Center
 
-Aplikasi Help Center berbasis web untuk pengelolaan pengajuan tiket akademik di lingkungan IPB Logicore. Mahasiswa dapat mengajukan berbagai jenis permohonan yang kemudian diproses dan divalidasi oleh Dosen.
+Aplikasi **Help Center** berbasis web untuk pengelolaan pengajuan tiket akademik di lingkungan IPB Logicore. Mahasiswa dapat mengajukan berbagai jenis permohonan yang kemudian diproses dan divalidasi oleh Dosen.
+
+---
+
+## 🔗 Demo Aplikasi (Production)
+
+| Layanan    | URL                                                                 |
+| ---------- | ------------------------------------------------------------------- |
+| 🌐 Frontend | [ipb-logicore-help-center.vercel.app](https://ipb-logicore-help-center.vercel.app) |
+| ⚙️ Backend  | Deployed via **Railway** (REST API)                                 |
+| 📄 API Docs | `<RAILWAY_URL>/docs` (Swagger UI)                                   |
+
+> Backend di-deploy di **Railway**, Frontend di-deploy di **Vercel**.
+
+---
 
 ## Daftar Isi
 
@@ -9,8 +23,10 @@ Aplikasi Help Center berbasis web untuk pengelolaan pengajuan tiket akademik di 
 - [Struktur Proyek](#struktur-proyek)
 - [Database & Model](#database--model)
 - [API Endpoint](#api-endpoint)
-- [Menjalankan Proyek](#menjalankan-proyek)
+- [Deployment](#deployment)
+- [Menjalankan Proyek (Lokal)](#menjalankan-proyek-lokal)
 - [Konfigurasi Environment](#konfigurasi-environment)
+- [Catatan Teknis](#catatan-teknis)
 
 ---
 
@@ -20,7 +36,7 @@ Aplikasi Help Center berbasis web untuk pengelolaan pengajuan tiket akademik di 
 - Login dengan email dan password
 - Dashboard dengan statistik tiket (Total, Menunggu, Selesai, Ditolak)
 - Buat tiket pengajuan baru dengan 3 kategori topik
-- Lampirkan file pendukung (Base64) pada pengajuan Bimbingan
+- Lampirkan file pendukung pada topik **Pengajuan Surat Izin** dan **Pengajuan Surat PKL**
 - Pantau riwayat dan status tiket secara real-time
 - Lihat detail tiket beserta komentar balasan dari Dosen
 
@@ -42,24 +58,26 @@ Aplikasi Help Center berbasis web untuk pengelolaan pengajuan tiket akademik di 
 ## Teknologi
 
 ### Backend
-| Teknologi | Keterangan |
-|---|---|
-| **FastAPI** | Framework web Python, REST API |
-| **SQLAlchemy** | ORM untuk manajemen database |
-| **PostgreSQL (Supabase)** | Database produksi cloud |
-| **python-jose** | Pembuatan dan verifikasi JWT |
-| **passlib + bcrypt** | Hashing password |
-| **Uvicorn** | ASGI server |
+| Teknologi                 | Keterangan                            |
+| ------------------------- | ------------------------------------- |
+| **FastAPI**               | Framework web Python, REST API        |
+| **SQLAlchemy**            | ORM untuk manajemen database          |
+| **PostgreSQL (Supabase)** | Database produksi cloud               |
+| **python-jose**           | Pembuatan dan verifikasi JWT          |
+| **passlib + bcrypt**      | Hashing password                      |
+| **Uvicorn**               | ASGI server                           |
+| **Railway**               | Platform deployment backend           |
 
 ### Frontend
-| Teknologi | Keterangan |
-|---|---|
-| **React 18 + Vite** | Framework UI dan build tool |
-| **React Router v6** | Client-side routing |
-| **Framer Motion** | Animasi dan transisi halaman |
-| **Tailwind CSS v3** | Utility-first styling |
-| **Axios** | HTTP client untuk konsumsi API |
-| **Lucide React** | Library ikon |
+| Teknologi          | Keterangan                            |
+| ------------------ | ------------------------------------- |
+| **React 18 + Vite**| Framework UI dan build tool           |
+| **React Router v6**| Client-side routing                   |
+| **Framer Motion**  | Animasi dan transisi halaman          |
+| **Tailwind CSS v3**| Utility-first styling                 |
+| **Axios**          | HTTP client untuk konsumsi API        |
+| **Lucide React**   | Library ikon                          |
+| **Vercel**         | Platform deployment frontend          |
 
 ---
 
@@ -71,56 +89,56 @@ IPB_Logicore_Help_Center/
 │   ├── app/
 │   │   ├── api/
 │   │   │   └── v1/
-│   │   │       ├── deps.py              # Dependency: get_current_user
+│   │   │       ├── deps.py                  # Dependency: get_current_user
 │   │   │       └── endpoints/
-│   │   │           ├── auth.py          # Endpoint login & forgot password
-│   │   │           └── ticket.py        # Endpoint CRUD tiket
+│   │   │           ├── auth.py              # Endpoint login & forgot password
+│   │   │           └── ticket.py            # Endpoint CRUD tiket & topik
 │   │   ├── core/
-│   │   │   ├── config.py               # Konfigurasi env (SECRET_KEY, DATABASE_URL)
-│   │   │   ├── database.py             # Koneksi SQLAlchemy ke Supabase
-│   │   │   └── security.py             # JWT encode/decode, password hashing
+│   │   │   ├── config.py                    # Konfigurasi env (SECRET_KEY, DATABASE_URL)
+│   │   │   ├── database.py                  # Koneksi SQLAlchemy ke Supabase
+│   │   │   └── security.py                  # JWT encode/decode, password hashing
 │   │   ├── models/
-│   │   │   ├── user.py                 # Model: User, Mahasiswa, Dosen
-│   │   │   ├── pengajuan.py            # Model: Pengajuan, Komentar, JenisPengajuan
-│   │   │   └── notifikasi.py           # Model: Notifikasi
+│   │   │   ├── user.py                      # Model: User, Mahasiswa, Dosen
+│   │   │   ├── pengajuan.py                 # Model: Pengajuan, Komentar, JenisPengajuan
+│   │   │   └── notifikasi.py               # Model: Notifikasi
 │   │   ├── repositories/
-│   │   │   └── ticket.py               # Query logic untuk tiket & statistik
+│   │   │   └── ticket.py                    # Query logic untuk tiket & statistik
 │   │   ├── schemas/
-│   │   │   ├── auth.py                 # Schema: LoginRequest, TokenResponse
-│   │   │   └── ticket.py               # Schema: TicketCreate, TicketResponse, dll.
+│   │   │   ├── auth.py                      # Schema: LoginRequest, TokenResponse
+│   │   │   └── ticket.py                    # Schema: TicketCreate, TicketResponse, dll.
 │   │   ├── services/
-│   │   │   └── auth_service.py         # Business logic autentikasi
-│   │   └── main.py                     # Entry point FastAPI + CORS middleware
+│   │   │   └── auth_service.py              # Business logic autentikasi
+│   │   └── main.py                          # Entry point FastAPI + CORS middleware
 │   ├── requirements.txt
 │   └── .env
 │
 ├── Frontend/
 │   ├── public/
-│   │   └── bg-login.jpg                # Background gambar halaman login
+│   │   └── bg-login.jpg                     # Background halaman login
 │   ├── src/
 │   │   ├── components/
-│   │   │   ├── Badge.jsx               # Komponen badge status tiket
-│   │   │   ├── Button.jsx              # Komponen button reusable
-│   │   │   ├── IPBLogo.jsx             # Logo IPB SVG
-│   │   │   ├── ModalDetailPengajuan.jsx # Modal detail tiket (Dosen)
-│   │   │   ├── ModalUpdateStatus.jsx   # Modal update status + komentar (Dosen)
-│   │   │   ├── Navbar.jsx              # Navbar responsif dengan hamburger menu
-│   │   │   └── PageTransition.jsx      # Wrapper animasi transisi halaman
+│   │   │   ├── Badge.jsx                    # Badge status tiket
+│   │   │   ├── Button.jsx                   # Button reusable
+│   │   │   ├── IPBLogo.jsx                  # Logo IPB SVG
+│   │   │   ├── ModalDetailPengajuan.jsx     # Modal detail tiket (Dosen)
+│   │   │   ├── ModalUpdateStatus.jsx        # Modal update status + komentar (Dosen)
+│   │   │   ├── Navbar.jsx                   # Navbar responsif dengan hamburger menu
+│   │   │   └── PageTransition.jsx           # Wrapper animasi transisi halaman
 │   │   ├── context/
-│   │   │   └── AuthContext.jsx         # Context: login, logout, user state
+│   │   │   └── AuthContext.jsx              # Context: login, logout, user state
 │   │   ├── pages/
-│   │   │   ├── LoginPage.jsx           # Halaman login (split layout)
-│   │   │   ├── BerandaMahasiswa.jsx    # Dashboard Mahasiswa
-│   │   │   ├── BerandaDosen.jsx        # Dashboard Dosen
-│   │   │   ├── TiketPage.jsx           # Daftar riwayat tiket Mahasiswa
-│   │   │   ├── BukaTiketBaru.jsx       # Form pengajuan tiket baru
-│   │   │   ├── DetailTiket.jsx         # Detail tiket Mahasiswa
-│   │   │   └── PengajuanDosen.jsx      # Daftar & kelola pengajuan Dosen
+│   │   │   ├── LoginPage.jsx                # Halaman login (split layout)
+│   │   │   ├── BerandaMahasiswa.jsx         # Dashboard Mahasiswa
+│   │   │   ├── BerandaDosen.jsx             # Dashboard Dosen
+│   │   │   ├── TiketPage.jsx                # Daftar riwayat tiket Mahasiswa
+│   │   │   ├── BukaTiketBaru.jsx            # Form pengajuan tiket baru
+│   │   │   ├── DetailTiket.jsx              # Detail tiket Mahasiswa
+│   │   │   └── PengajuanDosen.jsx           # Daftar & kelola pengajuan Dosen
 │   │   ├── services/
-│   │   │   └── ticketService.ts        # Semua pemanggilan API (Axios)
-│   │   ├── App.jsx                     # Router utama + AnimatePresence
-│   │   ├── main.jsx                    # Entry point React
-│   │   └── index.css                   # Global styles
+│   │   │   └── ticketService.ts             # Semua pemanggilan API (Axios)
+│   │   ├── App.jsx                          # Router utama + AnimatePresence
+│   │   ├── main.jsx                         # Entry point React
+│   │   └── index.css                        # Global styles
 │   ├── .env
 │   ├── package.json
 │   ├── tailwind.config.js
@@ -137,14 +155,14 @@ Database menggunakan **PostgreSQL** yang di-host di **Supabase**. Tabel dibuat o
 
 ### Tabel Utama
 
-| Tabel | Deskripsi |
-|---|---|
-| `users` | Data dasar semua pengguna (email, password hash, role) |
-| `mahasiswa` | Data spesifik mahasiswa (NIM, program studi) |
-| `dosen` | Data spesifik dosen (NIDN, jabatan) |
-| `pengajuan` | Data tiket/pengajuan yang dibuat mahasiswa |
-| `komentar` | Catatan balasan dosen terhadap suatu pengajuan |
-| `notifikasi` | Notifikasi sistem |
+| Tabel          | Deskripsi                                                  |
+| -------------- | ---------------------------------------------------------- |
+| `users`        | Data dasar semua pengguna (email, password hash, role)     |
+| `mahasiswa`    | Data spesifik mahasiswa (NIM, program studi)               |
+| `dosen`        | Data spesifik dosen (NIDN, jabatan)                        |
+| `pengajuan`    | Data tiket/pengajuan yang dibuat mahasiswa                 |
+| `komentar`     | Catatan balasan dosen terhadap suatu pengajuan             |
+| `notifikasi`   | Notifikasi sistem                                          |
 
 ### Relasi Model
 
@@ -157,19 +175,19 @@ User (polymorphic)
 
 ### Status Tiket
 
-| Status (DB) | Tampilan UI |
-|---|---|
-| `PENDING` | Menunggu |
-| `RESOLVED` | Selesai |
-| `REJECTED` | Ditolak |
+| Status (DB)  | Tampilan UI |
+| ------------ | ----------- |
+| `PENDING`    | Menunggu    |
+| `RESOLVED`   | Selesai     |
+| `REJECTED`   | Ditolak     |
 
 ### Kategori Topik Pengajuan
 
-| ID | Nama |
-|---|---|
-| `1` | Pengajuan Surat |
-| `2` | Pengajuan Bimbingan |
-| `3` | Pengajuan Akademik |
+| ID  | Nama                    | Upload File |
+| --- | ----------------------- | ----------- |
+| `1` | Pengajuan Surat Izin    | ✅ Ya        |
+| `2` | Pengajuan Bimbingan     | ❌ Tidak     |
+| `3` | Pengajuan Surat PKL     | ✅ Ya        |
 
 > ⚠️ Topik **Pengajuan Bimbingan** (ID 2) mewajibkan field `tanggal_bimbingan` diisi.
 
@@ -177,16 +195,14 @@ User (polymorphic)
 
 ## API Endpoint
 
-Base URL: `http://127.0.0.1:8000`
-
 > Semua endpoint selain login membutuhkan header: `Authorization: Bearer <token>`
 
 ### Authentication — `/api/v1/auth`
 
-| Method | Endpoint | Deskripsi | Auth |
-|---|---|---|---|
-| `POST` | `/login` | Login dan dapatkan JWT token | ❌ |
-| `POST` | `/forgot-password` | Kirim instruksi reset password | ❌ |
+| Method | Endpoint           | Deskripsi                          | Auth |
+| ------ | ------------------ | ---------------------------------- | ---- |
+| `POST` | `/login`           | Login dan dapatkan JWT token       | ❌   |
+| `POST` | `/forgot-password` | Kirim instruksi reset password     | ❌   |
 
 **Body Login:**
 ```json
@@ -210,15 +226,15 @@ Base URL: `http://127.0.0.1:8000`
 
 ### Tickets — `/api/v1/tickets`
 
-| Method | Endpoint | Deskripsi | Role |
-|---|---|---|---|
-| `GET` | `/types` | Daftar kategori pengajuan | Semua |
-| `GET` | `/lecturers` | Daftar dosen yang tersedia | Semua |
-| `POST` | `/` | Buat tiket pengajuan baru | Mahasiswa |
-| `GET` | `/stats` | Statistik dashboard | Semua |
-| `GET` | `/my-tickets` | Riwayat tiket (sesuai role) | Semua |
-| `GET` | `/{ticket_id}` | Detail tiket berdasarkan ID | Semua |
-| `PATCH` | `/{ticket_id}/status` | Update status tiket | Dosen |
+| Method  | Endpoint               | Deskripsi                          | Role       |
+| ------- | ---------------------- | ---------------------------------- | ---------- |
+| `GET`   | `/types`               | Daftar kategori pengajuan          | Semua      |
+| `GET`   | `/lecturers`           | Daftar dosen yang tersedia         | Semua      |
+| `POST`  | `/`                    | Buat tiket pengajuan baru          | Mahasiswa  |
+| `GET`   | `/stats`               | Statistik dashboard                | Semua      |
+| `GET`   | `/my-tickets`          | Riwayat tiket (sesuai role)        | Semua      |
+| `GET`   | `/{ticket_id}`         | Detail tiket berdasarkan ID        | Semua      |
+| `PATCH` | `/{ticket_id}/status`  | Update status tiket                | Dosen      |
 
 **Body Buat Tiket:**
 ```json
@@ -228,8 +244,8 @@ Base URL: `http://127.0.0.1:8000`
   "id_jenis_pengajuan": 1,
   "id_dosen": 5,
   "tanggal_bimbingan": null,
-  "file_name": null,
-  "file_data": null
+  "file_name": "surat.pdf",
+  "file_data": "<base64_string>"
 }
 ```
 
@@ -243,14 +259,45 @@ Base URL: `http://127.0.0.1:8000`
 
 ---
 
-## Menjalankan Proyek
+## Deployment
+
+Aplikasi ini di-deploy secara penuh menggunakan layanan cloud gratis:
+
+### Backend — Railway
+
+1. Push repository ke GitHub
+2. Buat project baru di [railway.app](https://railway.app) dan hubungkan repo
+3. Tambahkan variabel environment di **Settings → Variables**:
+   ```env
+   DATABASE_URL=postgresql://<user>:<password>@<host>:<port>/<db>
+   SECRET_KEY=<random_secret_key_min_32_chars>
+   PORT=8000
+   ```
+4. Railway otomatis mendeteksi `requirements.txt` dan men-deploy FastAPI
+
+### Frontend — Vercel
+
+1. Push repository ke GitHub
+2. Import project di [vercel.com](https://vercel.com) → pilih folder `Frontend`
+3. Tambahkan variabel environment di **Settings → Environment Variables**:
+   ```env
+   VITE_API_URL=https://<nama-project>.up.railway.app/api/v1
+   ```
+4. Vercel otomatis build dengan `npm run build` dan deploy
+
+> ⚠️ Pastikan URL Railway ditambahkan ke konfigurasi **CORS** di `Backend/app/main.py`.
+
+---
+
+## Menjalankan Proyek (Lokal)
 
 ### 1. Backend
 
 ```bash
 cd Backend
 
-# Aktifkan virtual environment
+# Buat & aktifkan virtual environment
+python -m venv venv
 .\venv\Scripts\activate        # Windows
 # source venv/bin/activate     # Linux/Mac
 
@@ -296,17 +343,21 @@ PORT=8000
 ### Frontend — `Frontend/.env`
 
 ```env
+# Lokal
 VITE_API_URL=http://127.0.0.1:8000/api/v1
+
+# Production (Railway)
+# VITE_API_URL=https://<nama-project>.up.railway.app/api/v1
 ```
 
 ---
 
 ## Catatan Teknis
 
-- **CORS** dikonfigurasi di `main.py` untuk mengizinkan origin `localhost:5173` dan `127.0.0.1:5173`.
-- **JWT Token** disimpan di `localStorage` browser oleh frontend dan dikirim via header `Authorization: Bearer`.
+- **CORS** dikonfigurasi di `main.py` — tambahkan URL Vercel ke daftar `allow_origins` untuk production.
+- **JWT Token** disimpan di `localStorage` browser dan dikirim via header `Authorization: Bearer`.
 - **Password** di-hash menggunakan `bcrypt` melalui library `passlib`.
-- **File lampiran** dikirim dalam format **Base64** di dalam body JSON (field `file_data`).
+- **File lampiran** dikirim dalam format **Base64** di dalam body JSON (field `file_data`), tersedia pada topik Pengajuan Surat Izin dan Pengajuan Surat PKL.
 - **Transisi halaman** menggunakan `Framer Motion` (`AnimatePresence` + `PageTransition` wrapper).
 - **Role check** dilakukan di sisi backend (guard per endpoint) maupun frontend (protected route + redirect).
 

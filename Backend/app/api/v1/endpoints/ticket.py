@@ -36,7 +36,7 @@ class DosenResponse(BaseModel):
 def get_ticket_types(db: Session = Depends(get_db)):
     # Return hardcoded types sesuai dengan yang digunakan di frontend
     return [
-        {"id": 1, "nama_jenis": "Pengajuan Surat"},
+        {"id": 1, "nama_jenis": "Pengajuan Surat Izin"},
         {"id": 2, "nama_jenis": "Pengajuan Bimbingan"},
         {"id": 3, "nama_jenis": "Pengajuan Surat PKL"},
     ]

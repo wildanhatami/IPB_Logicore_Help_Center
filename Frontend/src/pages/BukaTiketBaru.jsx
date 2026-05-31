@@ -14,7 +14,7 @@ export default function BukaTiketBaru() {
   const [loadError, setLoadError] = useState('');
 
   const fallbackTopik = [
-    { id: 1, nama_jenis: 'Pengajuan Surat' },
+    { id: 1, nama_jenis: 'Pengajuan Surat Izin' },
     { id: 2, nama_jenis: 'Pengajuan Bimbingan' },
     { id: 3, nama_jenis: 'Pengajuan Surat PKL' },
   ];
@@ -89,6 +89,8 @@ export default function BukaTiketBaru() {
   const selectedTopikId = Number(form.id_jenis_pengajuan);
   const isSuratTopic = selectedTopikId === 1;
   const isBimbinganTopic = selectedTopikId === 2;
+  const isPKLTopic = selectedTopikId === 3;
+  const isFileUploadTopic = isSuratTopic || isPKLTopic;
 
   const handleFileChange = (e) => {
     const selectedFiles = Array.from(e.target.files || []);
@@ -115,7 +117,7 @@ export default function BukaTiketBaru() {
       let fileName = null;
       let fileData = null;
 
-      if (isSuratTopic && files.length > 0) {
+      if (isFileUploadTopic && files.length > 0) {
         // Hanya ambil file pertama untuk disubmit (contoh sederhana)
         const file = files[0];
         fileName = file.name;
@@ -274,7 +276,7 @@ export default function BukaTiketBaru() {
             </div>
 
             {/* File Upload */}
-            {isSuratTopic && (
+            {isFileUploadTopic && (
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-4">
                 <label className="text-sm font-semibold text-gray-700 sm:pt-3">File Pendukung</label>
                 <div className="sm:col-span-2">
