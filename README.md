@@ -100,14 +100,16 @@ IPB_Logicore_Help_Center/
 │   │   ├── models/
 │   │   │   ├── user.py                      # Model: User, Mahasiswa, Dosen
 │   │   │   ├── pengajuan.py                 # Model: Pengajuan, Komentar, JenisPengajuan
-│   │   │   └── notifikasi.py               # Model: Notifikasi
+│   │   │   └── notifikasi.py                # Model: Notifikasi
 │   │   ├── repositories/
 │   │   │   └── ticket.py                    # Query logic untuk tiket & statistik
+|   |   |   └── notifikasi.py                # Logic untuk notifikasi
 │   │   ├── schemas/
 │   │   │   ├── auth.py                      # Schema: LoginRequest, TokenResponse
 │   │   │   └── ticket.py                    # Schema: TicketCreate, TicketResponse, dll.
 │   │   ├── services/
 │   │   │   └── auth_service.py              # Business logic autentikasi
+|   |   |   └── notification_service.py      # Bussiness logic notification
 │   │   └── main.py                          # Entry point FastAPI + CORS middleware
 │   ├── requirements.txt
 │   └── .env
