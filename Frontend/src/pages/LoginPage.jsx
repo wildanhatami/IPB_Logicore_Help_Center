@@ -26,7 +26,7 @@ export default function LoginPage() {
         navigate('/beranda');
       }
     } else {
-      setError('Email atau password salah. Pastikan data sudah sesuai di database.');
+      setError('Email atau password salah. Pastikan data sudah sesuai');
       setIsLoading(false);
     }
   };

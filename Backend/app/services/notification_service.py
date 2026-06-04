@@ -3,6 +3,7 @@ import socket
 import smtplib
 from email.message import EmailMessage
 
+import httpx
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -112,10 +113,68 @@ class NotificationService:
         server._host = host
 
     @staticmethod
+    def _is_sendgrid_configured() -> bool:
+        return (
+            (settings.EMAIL_PROVIDER or "").lower() == "sendgrid"
+            and settings.SENDGRID_API_KEY
+            and settings.SENDGRID_SENDER
+        )
+
+    @staticmethod
+    def _send_email_via_sendgrid(recipient: str, subject: str, body: str) -> str:
+        if not NotificationService._is_sendgrid_configured():
+            return "FAILED"
+
+        payload = {
+            "personalizations": [{"to": [{"email": recipient}]}],
+            "from": {"email": settings.SENDGRID_SENDER},
+            "subject": subject,
+            "content": [{"type": "text/plain", "value": body}],
+        }
+        headers = {
+            "Authorization": f"Bearer {settings.SENDGRID_API_KEY}",
+            "Content-Type": "application/json",
+        }
+
+        try:
+            logger.info(
+                "Sending email via SendGrid. recipient=%s from=%s provider=%s",
+                NotificationService._safe_email(recipient),
+                NotificationService._safe_email(settings.SENDGRID_SENDER),
+                settings.EMAIL_PROVIDER,
+            )
+            response = httpx.post(
+                "https://api.sendgrid.com/v3/mail/send",
+                json=payload,
+                headers=headers,
+                timeout=20.0,
+            )
+            response.raise_for_status()
+            return "SENT"
+        except httpx.HTTPStatusError as exc:
+            logger.exception(
+                "SendGrid HTTP error. status=%s recipient=%s error=%s",
+                exc.response.status_code,
+                NotificationService._safe_email(recipient),
+                exc.response.text,
+            )
+            return "FAILED"
+        except Exception as exc:
+            logger.exception(
+                "SendGrid send failed. recipient=%s error=%s",
+                NotificationService._safe_email(recipient),
+                str(exc),
+            )
+            return "FAILED"
+
+    @staticmethod
     def _send_email(recipient: str, subject: str, body: str) -> str:
         if not settings.NOTIFICATION_EMAIL_ENABLED:
             logger.warning("Email notification disabled by NOTIFICATION_EMAIL_ENABLED=false")
             return "DISABLED"
+
+        if NotificationService._is_sendgrid_configured():
+            return NotificationService._send_email_via_sendgrid(recipient, subject, body)
 
         if not NotificationService._is_email_configured():
             logger.error(
